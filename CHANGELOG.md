@@ -1,5 +1,9 @@
 # Polaris changelog
 
+## v0.8.1
+
+- Rows that scroll sideways (chips, filters, tabs) now fade at the edge where there is more, show a small arrow you can tap, and nudge once when first shown, so it is clear there is more to scroll to
+
 ## v0.8.0
 
 - New browser engine: Firefox's engine is updated from version 140 to 153 (August 2026), thirteen versions newer. Pages lay out and scroll like current Firefox, newer web features work, and many rendering and stability fixes come with it

@@ -312,11 +312,11 @@ private fun SiteDialog(tab: Tab, onDismiss: () -> Unit) {
     WonderDialog(onDismissRequest = onDismiss, title = { Text(host) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Links to this site", style = MaterialTheme.typography.labelLarge)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.scrollRow(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("default" to "Stay in Polaris", "always" to "Always open the app", "ask" to "Ask me", "never" to "Never open the app").forEach { (k, l) -> Chip(l, app == k, { app = k; SiteRules.set(context, host, k, null) }) }
             }
             Text("Pretend to be", style = MaterialTheme.typography.labelLarge)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.scrollRow(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 UserAgents.LIST.forEach { (k, l) -> Chip(l, ua == k, { ua = k; SiteRules.set(context, host, null, k); tab.applyUa(host); tab.session.reload() }) }
             }
         }
@@ -569,7 +569,7 @@ private fun SettingsScreen(onBack: () -> Unit, sites: () -> Unit) {
     WonderScreen("Settings", onBack) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Panel(title = "Search") {
-                Row(Modifier.padding(14.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { Prefs.ENGINES.forEach { (n, _) -> Chip(n, engine == n, { engine = n; Prefs.p(context).edit().putString("engine", n).apply() }) } }
+                Row(Modifier.padding(14.dp).scrollRow(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { Prefs.ENGINES.forEach { (n, _) -> Chip(n, engine == n, { engine = n; Prefs.p(context).edit().putString("engine", n).apply() }) } }
             }
             Panel(title = "Privacy") {
                 SwitchRow("Open new tabs as Veil tabs", veil, { veil = it; put("veilDefault", it) }, subtitle = "Nothing from a Veil tab is kept: no history, cookies or form data. Turn off to start in normal tabs", icon = WonderIcons.VisibilityOff, tint = Color(0xFF5B4BC4), help = "Veil tabs are private: they leave no history, cookies or saved data when closed.")
@@ -592,11 +592,11 @@ private fun SettingsScreen(onBack: () -> Unit, sites: () -> Unit) {
                     SwitchRow("Hide the bars while scrolling", hideBars, { hideBars = it; put("autoHideBars", it) }, subtitle = "The address bar and bottom bar slide away as you scroll down a page and come back when you scroll up", icon = WonderIcons.Fullscreen, tint = Color(0xFF1E7FE8), help = "The top and bottom bars slide away as you scroll down to give pages more room, and come back when you scroll up.")
                     Text("When Polaris starts", style = MaterialTheme.typography.labelLarge)
                     var startup by remember { mutableStateOf(Prefs.startup(context)) }
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.scrollRow(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("previous" to "Previous tabs", "newtab" to "Previous tabs and a new tab", "fresh" to "Only a new tab").forEach { (k, l) -> Chip(l, startup == k, { startup = k; Prefs.p(context).edit().putString("startup", k).apply() }) }
                     }
                     Text("Pretend to be (all sites)", style = MaterialTheme.typography.labelLarge)
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { UserAgents.LIST.forEach { (k, l) -> Chip(l, ua == k, { ua = k; Prefs.p(context).edit().putString("ua", k).apply() }) } }
+                    Row(Modifier.scrollRow(), horizontalArrangement = Arrangement.spacedBy(6.dp)) { UserAgents.LIST.forEach { (k, l) -> Chip(l, ua == k, { ua = k; Prefs.p(context).edit().putString("ua", k).apply() }) } }
                     Text("Page text size $zoom%", style = MaterialTheme.typography.labelLarge)
                     Slider(zoom.toFloat(), { zoom = (it / 10).toInt() * 10 }, valueRange = 70f..180f, onValueChangeFinished = { Prefs.p(context).edit().putInt("textZoom", zoom).apply(); Gecko.runtime.settings.fontSizeFactor = zoom / 100f; Gecko.runtime.settings.automaticFontSizeAdjustment = false })
                 }
