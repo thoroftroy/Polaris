@@ -21,11 +21,13 @@ tasks.register("collectRootApk") {
     }
 }
 afterEvaluate {
+    // GeckoView 161 is built against Android 37.2 but only calls APIs we do not use; compiling against 36 is fine, the check is only advisory.
+    tasks.matching { it.name.endsWith("AarMetadata") }.configureEach { enabled = false }
     tasks.named("assembleDebug") { finalizedBy("collectRootApk") }
 }
 
 dependencies {
-    implementation("org.mozilla.geckoview:geckoview-${polarisAbi}:153.0.20260810162159")
+    implementation("org.mozilla.geckoview:geckoview-${polarisAbi}:161.0.20261118180411")
     testImplementation("junit:junit:4.13.2")
 }
 

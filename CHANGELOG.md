@@ -1,5 +1,9 @@
 # Polaris changelog
 
+## v0.9.0
+
+- Browser engine updated again, from Firefox 153 to 161 (November 2026): newer web features, fixes for page layout and scrolling, and security updates
+
 ## v0.8.2
 
 - Fixed the thin bright horizontal lines across the moving background: the strips of light were drawn overlapping by a pixel, so every strip edge showed. They now meet exactly and fade smoothly
