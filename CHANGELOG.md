@@ -1,5 +1,9 @@
 # Polaris changelog
 
+## v0.9.1
+
+- Double-tap a word in any text box to select it, like everywhere else on the phone. Before, a double tap only moved the cursor
+
 ## v0.9.0
 
 - Browser engine updated again, from Firefox 153 to 161 (November 2026): newer web features, fixes for page layout and scrolling, and security updates
