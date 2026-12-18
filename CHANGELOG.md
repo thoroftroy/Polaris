@@ -1,5 +1,13 @@
 # Polaris changelog
 
+## v0.10.0
+
+- Full-screen video uses the whole screen: the bar with the tabs button no longer stays at the bottom
+- The extension store says what it is waiting for while it loads
+- **Full-screen videos turn to fit.** A wide video plays sideways and a tall one upright, even with the phone's rotation lock on. Polaris used to stay upright whatever the video was
+- A button on the video turns it by hand: match the video, sideways, upright, or turn with the phone. It can be switched off under Settings, Browsing
+- Pages that ask for an orientation themselves are followed when the video's size isn't known
+
 ## v0.9.1
 
 - Double-tap a word in any text box to select it, like everywhere else on the phone. Before, a double tap only moved the cursor

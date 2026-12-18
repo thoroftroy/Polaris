@@ -34,6 +34,7 @@ object Gecko {
     var status by mutableStateOf("")
 
     const val UBO_ID = "uBlock0@raymondhill.net"
+    private const val HELPER_ID = "polaris-helper@wonderdesk.dev"
     const val RUFFLE_ID = "{b5501fd1-7084-45c5-9aa6-567c2fcf5dc6}"
 
     fun init(c: Context) {
@@ -56,6 +57,7 @@ object Gecko {
         runtime = GeckoRuntime.create(app, b.build())
         // Wonderdesk Vault holds the passwords. Gecko only needs to know that logins may exist, so each site offers one stand-in entry;
         // choosing it opens Vault's sheet (unlock, pick) and the real login comes back from there.
+        runtime.orientationController.delegate = VideoTurn.delegate
         runtime.autocompleteStorageDelegate = object : org.mozilla.geckoview.Autocomplete.StorageDelegate {
             override fun onLoginFetch(domain: String): GeckoResult<Array<org.mozilla.geckoview.Autocomplete.LoginEntry>>? {
                 android.util.Log.d("PolarisLogin", "fetch for $domain")
@@ -110,6 +112,15 @@ object Gecko {
     /** Keeps the list of extensions current and hands each one's toolbar button to the menu. */
     fun watch(ext: WebExtension) {
         if (extensions.none { it.id == ext.id }) extensions.add(ext)
+        // The page helper reports the shape of full-screen videos, also the silent ones the engine says nothing about.
+        if (ext.id == HELPER_ID) ext.setMessageDelegate(object : WebExtension.MessageDelegate {
+            override fun onMessage(app: String, message: Any, sender: WebExtension.MessageSender): GeckoResult<Any>? {
+                val m = message as? org.json.JSONObject ?: return null
+                val w = m.optLong("width"); val h = m.optLong("height")
+                if (m.optBoolean("video") && w > 0 && h > 0) VideoTurn.size = w to h
+                return null
+            }
+        }, "polaris")
         val actionDelegate = object : WebExtension.ActionDelegate {
             override fun onBrowserAction(e: WebExtension, session: GeckoSession?, action: WebExtension.Action) { actions[e.id] = action; if (e.id == UBO_ID) uboAction = action }
             override fun onTogglePopup(e: WebExtension, action: WebExtension.Action): GeckoResult<GeckoSession>? = openPopup()
@@ -285,7 +296,7 @@ class Tab(val id: Int, val appContext: Context, val veil: Boolean) {
         }
         session.contentDelegate = object : GeckoSession.ContentDelegate {
             override fun onTitleChange(s: GeckoSession, t: String?) { title = t ?: ""; if (!veil && url.startsWith("http")) Library.history.updateTitle(url, title) }
-            override fun onFullScreen(s: GeckoSession, full: Boolean) { Hooks.fullscreen = full }
+            override fun onFullScreen(s: GeckoSession, full: Boolean) { if (!full) VideoTurn.size = null; Hooks.fullscreen = full }
             // A page (usually a sign-in popup) asks to be closed once it is done: close the tab and go back to where you were.
             override fun onCloseRequest(s: GeckoSession) { Browser.tabs.indexOf(this@Tab).let { if (it >= 0) Browser.close(it) } }
             override fun onContextMenu(s: GeckoSession, x: Int, y: Int, e: GeckoSession.ContentDelegate.ContextElement) {
@@ -306,6 +317,12 @@ class Tab(val id: Int, val appContext: Context, val veil: Boolean) {
             }
             override fun onCrash(s: GeckoSession) { Hooks.toast("This tab crashed. Reloading"); runCatching { s.open(Gecko.runtime); if (url.isNotEmpty()) s.loadUri(url) } }
             override fun onKill(s: GeckoSession) { runCatching { s.open(Gecko.runtime); if (url.isNotEmpty()) s.loadUri(url) } }
+        }
+        // Says how big the video that went full screen is, so the screen can turn to match it.
+        session.mediaSessionDelegate = object : org.mozilla.geckoview.MediaSession.Delegate {
+            override fun onFullscreen(s: GeckoSession, m: org.mozilla.geckoview.MediaSession, on: Boolean, meta: org.mozilla.geckoview.MediaSession.ElementMetadata?) {
+                if (!on) VideoTurn.size = null else if (meta != null && meta.width > 0 && meta.height > 0) VideoTurn.size = meta.width to meta.height
+            }
         }
         session.historyDelegate = object : GeckoSession.HistoryDelegate {
             override fun onVisited(s: GeckoSession, u: String, last: String?, flags: Int): GeckoResult<Boolean>? {

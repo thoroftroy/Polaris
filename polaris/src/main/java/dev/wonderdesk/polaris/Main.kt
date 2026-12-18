@@ -180,6 +180,8 @@ fun PolarisApp(act: MainActivity) = WonderKitTheme {
         val c = androidx.core.view.WindowCompat.getInsetsController(act.window, act.window.decorView)
         if (Hooks.fullscreen) { c.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars()); c.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE } else c.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
     }
+    // Full-screen video turns the screen to its own shape, even while the rest of the app stays upright.
+    LaunchedEffect(Hooks.fullscreen, VideoTurn.size, VideoTurn.asked, VideoTurn.picked) { VideoTurn.apply(act, Hooks.fullscreen) }
     BackHandler(enabled = screen != Screen.Browser || tab?.canBack == true || tab?.findText != null || Hooks.fullscreen) {
         when { Hooks.fullscreen -> tab?.session?.exitFullScreen(); tab?.findText != null -> { tab.find(""); tab.findText = null }; screen != Screen.Browser -> screen = Screen.Browser; else -> tab?.session?.goBack() }
     }
@@ -206,9 +208,10 @@ fun PolarisApp(act: MainActivity) = WonderKitTheme {
                                 Modifier.fillMaxSize(), update = { gv -> if (gv.session !== tab.session) { gv.releaseSession(); tab.ensureOpen(); gv.setSession(tab.session); tab.view = gv } })
                         }
                         Suggestions(tab)
+                        if (Hooks.fullscreen) TurnButton(Modifier.align(Alignment.TopEnd))
                     }
                     tab.findText?.let { FindBar(tab) }
-                    androidx.compose.animation.AnimatedVisibility((!tab.barsHidden || tab.isStart) && !imeUp, enter = androidx.compose.animation.EnterTransition.None, exit = androidx.compose.animation.ExitTransition.None) { BottomBar(tab, onTabs = { tab.capture(); screen = Screen.Tabs }) }
+                    androidx.compose.animation.AnimatedVisibility((!tab.barsHidden || tab.isStart) && !imeUp && !Hooks.fullscreen, enter = androidx.compose.animation.EnterTransition.None, exit = androidx.compose.animation.ExitTransition.None) { BottomBar(tab, onTabs = { tab.capture(); screen = Screen.Tabs }) }
                 }
             }
         }
@@ -233,6 +236,28 @@ fun PolarisApp(act: MainActivity) = WonderKitTheme {
     Hooks.ctxMenu?.let { c -> LinkMenu(c) { Hooks.ctxMenu = null } }
     Hooks.ask?.let { a -> AskDialog(a) { Hooks.ask = null } }
     Gecko.popup?.let { ps -> PopupDialog(ps) { Gecko.popup = null } }
+}
+
+/** On a full-screen video: turn it by hand. It fades after a few seconds and comes back when the picture turns or leaves full screen. */
+@Composable
+private fun TurnButton(modifier: Modifier) {
+    val context = LocalContext.current
+    var menu by remember { mutableStateOf(false) }
+    var faded by remember { mutableStateOf(false) }
+    LaunchedEffect(menu, VideoTurn.picked) { faded = false; if (!menu) { kotlinx.coroutines.delay(4000); faded = true } }
+    val alpha by androidx.compose.animation.core.animateFloatAsState(if (faded) .25f else .9f, label = "turn")
+    Box(modifier.padding(12.dp)) {
+        Box(Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).background(Color.Black.copy(alpha = .55f * alpha)).clickable { menu = true }, contentAlignment = Alignment.Center) {
+            Icon(WonderIcons.RotateRight, "Turn the video", Modifier.size(22.dp), tint = Color.White.copy(alpha = alpha))
+        }
+        DropdownMenu(menu, { menu = false }) {
+            VideoTurn.Mode.entries.forEach { m ->
+                val size = VideoTurn.size
+                DropdownMenuItem({ Text(m.label + if (m == VideoTurn.Mode.MATCH) (if (size != null) " (${size.first} × ${size.second})" else " (size not known yet)") else "", fontWeight = if (VideoTurn.mode(context) == m) androidx.compose.ui.text.font.FontWeight.Bold else null) },
+                    { VideoTurn.picked = m; menu = false })
+            }
+        }
+    }
 }
 
 @Composable
@@ -590,6 +615,8 @@ private fun SettingsScreen(onBack: () -> Unit, sites: () -> Unit) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     var hideBars by remember { mutableStateOf(Prefs.autoHideBars(context)) }
                     SwitchRow("Hide the bars while scrolling", hideBars, { hideBars = it; put("autoHideBars", it) }, subtitle = "The address bar and bottom bar slide away as you scroll down a page and come back when you scroll up", icon = WonderIcons.Fullscreen, tint = Color(0xFF1E7FE8), help = "The top and bottom bars slide away as you scroll down to give pages more room, and come back when you scroll up.")
+                    var turn by remember { mutableStateOf(VideoTurn.matching(context)) }
+                    SwitchRow("Turn full-screen videos to fit", turn, { turn = it; put("turnVideos", it) }, subtitle = "Wide videos play sideways and tall ones upright, even with the phone's rotation lock on. The button on the video changes it for that one", icon = WonderIcons.RotateRight)
                     Text("When Polaris starts", style = MaterialTheme.typography.labelLarge)
                     var startup by remember { mutableStateOf(Prefs.startup(context)) }
                     Row(Modifier.scrollRow(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -791,7 +818,7 @@ private fun StoreScreen(onBack: () -> Unit) {
             val list = results
             when {
                 failed -> Text("Couldn't reach Mozilla's add-on site. Check your connection.", Modifier.padding(24.dp), color = p.danger)
-                list == null -> Text("Loading…", Modifier.padding(24.dp), color = p.secondaryText)
+                list == null -> LoadingPane("Asking Mozilla's add-on site", detail = if (q.isBlank()) "The most used extensions" else "Extensions matching “$q”")
                 list.isEmpty() -> Text("No add-ons found.", Modifier.padding(24.dp), color = p.secondaryText)
                 else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(list, key = { it.guid }) { a ->
