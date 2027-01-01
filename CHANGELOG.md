@@ -1,5 +1,9 @@
 # Polaris changelog
 
+## v0.10.1
+
+- **Every question and name box follows your look.** Many of them had stock purple buttons, and stayed light in the dark looks
+
 ## v0.10.0
 
 - Full-screen video uses the whole screen: the bar with the tabs button no longer stays at the bottom
